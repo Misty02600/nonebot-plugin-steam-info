@@ -53,10 +53,6 @@ class GroupStore(JsonStore[GroupDataStore]):
             self.data.groups[parent_id] = GroupConfig()
         return self.data.groups[parent_id]
 
-    @staticmethod
-    def _is_effectively_disabled(config: GroupConfig) -> bool:
-        return config.disabled or config.sync_disabled
-
     # region 绑定管理
 
     def add_bind(self, parent_id: str, record: BindRecord) -> None:
@@ -98,16 +94,6 @@ class GroupStore(JsonStore[GroupDataStore]):
             {r.steam_id for config in self.data.groups.values() for r in config.binds}
         )
 
-    def get_all_enabled_steam_ids_global(self) -> list[str]:
-        return list(
-            {
-                r.steam_id
-                for config in self.data.groups.values()
-                if not self._is_effectively_disabled(config)
-                for r in config.binds
-            }
-        )
-
     def get_all_parent_ids(self) -> list[str]:
         return list(self.data.groups.keys())
 
@@ -115,31 +101,8 @@ class GroupStore(JsonStore[GroupDataStore]):
         return [
             parent_id
             for parent_id, config in self.data.groups.items()
-            if not self._is_effectively_disabled(config)
+            if not config.disabled
         ]
-
-    def sync_current_parents(
-        self, active_parent_ids: set[str]
-    ) -> tuple[list[str], list[str]]:
-        disabled_parent_ids: list[str] = []
-        restored_parent_ids: list[str] = []
-        changed = False
-
-        for parent_id, config in self.data.groups.items():
-            should_sync_disable = parent_id not in active_parent_ids
-            if config.sync_disabled == should_sync_disable:
-                continue
-            config.sync_disabled = should_sync_disable
-            changed = True
-            if should_sync_disable:
-                disabled_parent_ids.append(parent_id)
-            else:
-                restored_parent_ids.append(parent_id)
-
-        if changed:
-            self.save()
-
-        return disabled_parent_ids, restored_parent_ids
 
     def remove_group(self, parent_id: str) -> None:
         removed = self.data.groups.pop(parent_id, None)
@@ -186,6 +149,6 @@ class GroupStore(JsonStore[GroupDataStore]):
 
     def is_disabled(self, parent_id: str) -> bool:
         config = self.data.groups.get(parent_id)
-        return self._is_effectively_disabled(config) if config else False
+        return config.disabled if config else False
 
     # endregion

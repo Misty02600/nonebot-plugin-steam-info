@@ -2,8 +2,8 @@ from __future__ import annotations
 
 import time
 
-import nonebot
 from nonebot import on_command
+from nonebot.adapters import Bot
 from nonebot.log import logger
 from nonebot_plugin_alconna import Image, Target, Text, UniMessage
 from nonebot_plugin_uninfo import Uninfo
@@ -53,14 +53,13 @@ async def disable_handle(session: Uninfo):
 
 
 async def broadcast_steam_info(
+    bot: Bot,
     parent_id: str,
     old_players: list[ProcessedPlayer],
     new_players: list[ProcessedPlayer],
 ) -> bool:
     if group_store.is_disabled(parent_id):
         return False
-
-    bot = nonebot.get_bot()
 
     play_data = steam_state.compare(old_players, new_players)
 
@@ -152,7 +151,10 @@ async def broadcast_steam_info(
         logger.error(f"未知的播报类型: {config.steam_broadcast_type}")
         return False
 
-    target = Target(parent_id, parent_id, True, False, "", bot.adapter.get_name())
+    if group_store.is_disabled(parent_id):
+        return False
+
+    target = Target.group(parent_id, adapter=bot.type)
     try:
         await uni_msg.send(target, bot)
     except Exception as exc:

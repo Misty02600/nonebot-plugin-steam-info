@@ -48,7 +48,7 @@ def test_migrate_legacy_data_restores_missing_groups_from_migrated_files(tmp_pat
 
     assert restored_group.name == "Legacy Group"
     assert restored_group.disabled is True
-    assert restored_group.sync_disabled is False
+    assert store.is_disabled("1001")
     assert [(record.user_id, record.steam_id, record.nickname) for record in restored_group.binds] == [
         ("u-1", "steam-1", "legacy")
     ]

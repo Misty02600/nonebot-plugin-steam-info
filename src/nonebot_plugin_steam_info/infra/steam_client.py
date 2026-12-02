@@ -22,7 +22,7 @@ class SteamAPIClient:
 
     STEAM_ID_OFFSET = 76561197960265728
     STEAM_API_URL = (
-        "http://api.steampowered.com/ISteamUser/GetPlayerSummaries/v0002/"
+        "https://api.steampowered.com/ISteamUser/GetPlayerSummaries/v0002/"
         "?key={key}&steamids={steamids}"
     )
     # 单次请求最多 100 个 steamid（Steam 官方硬限制）
